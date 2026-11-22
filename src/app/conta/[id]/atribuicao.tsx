@@ -2,21 +2,21 @@
 import * as ExpoRouter from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import {
-    getParticipations,
-    listItems,
-    listPeople,
-    personLabel,
-    setItemParticipants,
-    type AccountItem,
-    type Person,
+  getParticipations,
+  listItems,
+  listPeople,
+  personLabel,
+  setItemParticipants,
+  type AccountItem,
+  type Person,
 } from "../../../db";
 import { useDb } from "../../../db/DatabaseProvider";
 import { formatCents } from "../../../lib/money";
