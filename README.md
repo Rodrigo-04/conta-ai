@@ -63,11 +63,11 @@ A definir. Os passos entram aqui quando o projeto Expo for criado (Sprint 0).
 ### Sprint 2: Fluxo manual
 
 - [x] Tela inicial com lista de contas e botão "Nova conta"
-- [ ] Cadastro e edição de itens (nome, quantidade, valor da linha)
-- [ ] Cadastro de pessoas (nome e apelido) e escolha do pagador
-- [ ] Escolha do modo de divisão e da regra da taxa
-- [ ] Atribuição de itens às pessoas
-- [ ] Aviso "Temos uma diferença" com sorteio ou escolha
+- [x] Cadastro e edição de itens (nome, quantidade, valor da linha)
+- [x] Cadastro de pessoas (nome e apelido) e escolha do pagador
+- [x] Escolha do modo de divisão e da regra da taxa
+- [x] Atribuição de itens às pessoas
+- [x] Aviso "Temos uma diferença" com sorteio ou escolha
 
 ### Sprint 3: Resultado e histórico
 
