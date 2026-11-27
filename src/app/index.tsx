@@ -14,6 +14,7 @@ import {
   createAccount,
   deleteAccount,
   listAccountSummaries,
+  listInstallments,
 } from "../db";
 import { useDb } from "../db/DatabaseProvider";
 import { formatDateBR } from "../lib/date";
@@ -48,7 +49,14 @@ export default function Home() {
   );
 
   //abrir uma conta
-  const openAccount = (summary: AccountSummary) => {
+  const openAccount = async (summary: AccountSummary) => {
+    let step = "itens";
+    try {
+      const installments = await listInstallments(db, summary.account.id);
+      if (installments.length > 0) step = "resultado";
+    } catch (error) {
+      console.error("Falha ao verificar o fechamentoda conta: ", error);
+    }
     router.push(`./conta/${summary.account.id}/itens`);
   };
 

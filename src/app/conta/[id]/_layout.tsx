@@ -21,6 +21,7 @@ export default function AccountLayout() {
         options={{ title: "Quem consumiu o quê" }}
       />
       <Stack.Screen name="taxa" options={{ title: "Taxa de serviço" }} />
+      <Stack.Screen name="resultado" options={{ title: "Resultado" }} />
     </Stack>
   );
 }
