@@ -1,9 +1,4 @@
 //tela de taxa de serviço, conferência com a nota e prévia da divisão
-import { formatCents } from "@/lib/money";
-import { Button } from "@/ui/Button";
-import { MoneyInput } from "@/ui/MoneyInput";
-import { StepFooter } from "@/ui/StepFooter";
-import { TextField } from "@/ui/TextField";
 import * as ExpoRouter from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -23,11 +18,16 @@ import {
   type AccountPatch,
 } from "../../../db";
 import { useDb } from "../../../db/DatabaseProvider";
+import { formatCents } from "../../../lib/money";
 import { formatPercent, parsePercent } from "../../../lib/percent";
 import { calculateAccount } from "../../../services";
+import { Button } from "../../../ui/Button";
+import { MoneyInput } from "../../../ui/MoneyInput";
 import { Screen } from "../../../ui/Screen";
 import { Segmented } from "../../../ui/Segmented";
+import { StepFooter } from "../../../ui/StepFooter";
 import { StepHeader } from "../../../ui/StepHeader";
+import { TextField } from "../../../ui/TextField";
 import { colors, radius, spacing, text } from "../../../ui/theme";
 
 type FeeKind = "percent" | "amount" | "none";
@@ -235,7 +235,7 @@ export default function FeeStep() {
           />
           <Text style={text.caption}>
             {settings.feeMode === "equal"
-              ? "Cadapessoa paga a mesma parte da taxa."
+              ? "Cada pessoa paga a mesma parte da taxa."
               : "Quem consumiu mais paga mais taxa, na mesma proporção."}
           </Text>
         </View>
@@ -329,7 +329,17 @@ export default function FeeStep() {
         )}
       </ScrollView>
       {/* passo para o resultado */}
-      <StepFooter nextLabel="Próximo: Resultado" />
+      <StepFooter
+        nextLabel="Próximo: Resultado"
+        nextDisabled={
+          calc.status !== "ok" ||
+          (settings.kind == "percent" && percent === null)
+        }
+        onNext={async () => {
+          await writes.current;
+          router.push(`/conta/${id}/resultado`);
+        }}
+      />
     </Screen>
   );
 }
