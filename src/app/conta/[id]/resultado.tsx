@@ -1,9 +1,9 @@
 //tela de resultado (fechamento)
 import { applyRemainder } from "@/core";
-import { AccountDetail, loadAccountDetail } from "@/db";
+import { AccountDetail, Installment, loadAccountDetail, Person, updateAccount } from "@/db";
 import { useDb } from "@/db/DatabaseProvider";
 import { formatCents } from "@/lib/money";
-import { calculateAccount } from "@/services";
+import { calculateAccount, finalizeAccount } from "@/services";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { StepFooter } from "@/ui/StepFooter";
@@ -129,8 +129,36 @@ export default function ResultadoStep() {
       );
     }
   }
-}
 
+  //a conta fecha quando os valores coincidem
+  const installmentOf = (person: Person): Installment | undefined => installments.find((i) => i.personId === person.id);
+  const closed = installments.length > 0 && installments.length === people.length && !needsRecipient && people.every((p) => 
+    installmentOf(p)?.amountCents  === amounts.get(p.id));
+  const outdated = installments.length > 0 && !closed;
+  const pending = installments.filter((i) => i.status === "pending");
+
+  //fechar ou atualizar conta
+  const close = () =>
+    run ("Não foi possível fechar a conta", async () => {
+        await finalizeAccount(db, id, {recipientId: remainder > 0 ? recipient : null});
+       setPick(null); 
+    });
+
+    //escolher quem pagou
+    const changePayer = (person: Person) =>
+    run("Não foi possível marcar quem pagou", async () => {
+      await updateAccount(db, id, { payerId: person.id });
+      if (installments.length > 0 && !needsRecipient) {
+        await finalizeAccount(db, id, {
+          recipientId: remainder > 0 ? recipient : null,
+        });
+        setPick(null);
+      }
+    });
+
+    //marcar pago ou pendente
+
+    
 //estilo
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
