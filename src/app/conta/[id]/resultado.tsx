@@ -1,13 +1,17 @@
 //tela de resultado (fechamento)
+import { applyRemainder } from "@/core";
 import { AccountDetail, loadAccountDetail } from "@/db";
 import { useDb } from "@/db/DatabaseProvider";
+import { formatCents } from "@/lib/money";
 import { calculateAccount } from "@/services";
+import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
+import { StepFooter } from "@/ui/StepFooter";
 import { StepHeader } from "@/ui/StepHeader";
-import { colors, radius, spacing } from "@/ui/theme";
+import { colors, radius, spacing, text } from "@/ui/theme";
 import * as ExpoRouter from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
 //transformar erro em mensagem
 function messageOf(error: unknown): string {
@@ -67,6 +71,64 @@ export default function ResultadoStep() {
 
   const { account, people, installments } = detail;
   const calc = calculateAccount(detail);
+
+  //conta incompleta (não temos o que mostrar)
+  if (calc.status === "incomplete") {
+    return (
+      <Screen edges={["bottom", "left", "right"]}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <StepHeader step="Resultado" />
+          <View style={styles.card}>
+            <Text style={text.body}>
+              {calc.reason === "NO_PEOPLE"
+                ? "Adicione quem estava na mesa."
+                : calc.reason === "NO_ITEMS" || calc.reason === "NO_TOTAL"
+                  ? "Adicione os items da nota."
+                  : "Há item sem ninguém marcado."}
+            </Text>
+            <Button
+              title="Editar a conta"
+              variant="secondary"
+              onPress={() => router.push(`/conta/${id}/itens`)}
+            />
+          </View>
+        </ScrollView>
+        <StepFooter
+          nextLabel="Voltar à lista"
+          onNext={() => router.navigate("/")}
+        />
+      </Screen>
+    );
+  }
+
+  //diferença de centavos e quem fica com ela
+  const remainder = calc.remainderCents;
+  const stored = account.drawDone ? account.remainderPersonId : null;
+  const recipient =
+    [pick, stored].find((pid) => pid && people.some((p) => p.id === pid)) ??
+    null;
+  const needsRecipient = remainder > 0 && recipient === null;
+  const needsPayer = account.payerId === null;
+
+  //valor final de cada pessoa (com a diferença. quando já definida)
+  const amounts = new Map<string, number>();
+  const parts = new Map<string, string>();
+  const applied =
+    recipient !== null
+      ? applyRemainder(calc.shares, remainder, recipient)
+      : null;
+  for (const share of calc.shares) {
+    const finalCents =
+      applied?.find((a) => a.personId === share.personId)?.finalCents ??
+      share.totalCents;
+    amounts.set(share.personId, finalCents);
+    if ("itemsCents" in share) {
+      parts.set(
+        share.personId,
+        `Itens ${formatCents(share.itemsCents)} + taxa ${formatCents(share.feeCents)}`,
+      );
+    }
+  }
 }
 
 //estilo
