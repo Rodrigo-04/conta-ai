@@ -5,6 +5,7 @@ import {
     Installment,
     loadAccountDetail,
     Person,
+    personLabel,
     setInstallmentStatus,
     updateAccount,
 } from "@/db";
@@ -18,7 +19,14 @@ import { StepHeader } from "@/ui/StepHeader";
 import { colors, radius, spacing, text } from "@/ui/theme";
 import * as ExpoRouter from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+    Alert,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 
 //transformar erro em mensagem
 function messageOf(error: unknown): string {
@@ -213,6 +221,55 @@ export default function ResultadoStep() {
                 : "Confira os valores, escolha quem pagou e feche a conta."}
           </Text>
         </View>
+
+        {remainder > 0 && !closed && (
+          <View style={styles.diffCard}>
+            <Text style={text.heading}>
+              Temos uma diferença de {formatCents(remainder)}
+            </Text>
+            <Text style={text.caption}>
+              Os centavos não dividem igualmente. Uma pessoa fica com a
+              diferença inteira.
+            </Text>
+            <Button
+              title={recipient ? "Sortear de novo" : "Sortear"}
+              variant="secondary"
+              onPress={draw}
+              disabled={busy}
+            />
+            <Text style={text.caption}>ou escolha uma pessoa:</Text>
+            <View style={styles.chips}>
+              {people.map((person) => {
+                const on = person.id === recipient;
+                return (
+                  <Pressable
+                    key={person.id}
+                    onPress={() => setPick(person.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`Diferença para ${personLabel(person)}`}
+                    style={[styles.chip, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                      {personLabel(person)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {recipientLabel && (
+              <Text style={styles.okLine}>
+                Fica com {personLabel(recipientLabel)}
+              </Text>
+            )}
+          </View>
+        )}
+        {remainder > 0 && closed && recipientLabel && (
+          <Text style={text.caption}>
+            A diferença de {formatCents(remainder)} ficou com{" "}
+            {personLabel(recipientLabel)}.
+          </Text>
+        )}
       </ScrollView>
     </Screen>
   );
