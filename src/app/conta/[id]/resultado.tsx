@@ -1,6 +1,13 @@
 //tela de resultado (fechamento)
-import { applyRemainder } from "@/core";
-import { AccountDetail, Installment, loadAccountDetail, Person, updateAccount } from "@/db";
+import { applyRemainder, drawRemainderRecipient } from "@/core";
+import {
+    AccountDetail,
+    Installment,
+    loadAccountDetail,
+    Person,
+    setInstallmentStatus,
+    updateAccount,
+} from "@/db";
 import { useDb } from "@/db/DatabaseProvider";
 import { formatCents } from "@/lib/money";
 import { calculateAccount, finalizeAccount } from "@/services";
@@ -131,21 +138,27 @@ export default function ResultadoStep() {
   }
 
   //a conta fecha quando os valores coincidem
-  const installmentOf = (person: Person): Installment | undefined => installments.find((i) => i.personId === person.id);
-  const closed = installments.length > 0 && installments.length === people.length && !needsRecipient && people.every((p) => 
-    installmentOf(p)?.amountCents  === amounts.get(p.id));
+  const installmentOf = (person: Person): Installment | undefined =>
+    installments.find((i) => i.personId === person.id);
+  const closed =
+    installments.length > 0 &&
+    installments.length === people.length &&
+    !needsRecipient &&
+    people.every((p) => installmentOf(p)?.amountCents === amounts.get(p.id));
   const outdated = installments.length > 0 && !closed;
   const pending = installments.filter((i) => i.status === "pending");
 
   //fechar ou atualizar conta
   const close = () =>
-    run ("Não foi possível fechar a conta", async () => {
-        await finalizeAccount(db, id, {recipientId: remainder > 0 ? recipient : null});
-       setPick(null); 
+    run("Não foi possível fechar a conta", async () => {
+      await finalizeAccount(db, id, {
+        recipientId: remainder > 0 ? recipient : null,
+      });
+      setPick(null);
     });
 
-    //escolher quem pagou
-    const changePayer = (person: Person) =>
+  //escolher quem pagou
+  const changePayer = (person: Person) =>
     run("Não foi possível marcar quem pagou", async () => {
       await updateAccount(db, id, { payerId: person.id });
       if (installments.length > 0 && !needsRecipient) {
@@ -156,9 +169,55 @@ export default function ResultadoStep() {
       }
     });
 
-    //marcar pago ou pendente
+  //marcar pago ou pendente
+  const toggledPaid = (installment: Installment) =>
+    run("Não foi possível marcar quem pagou", async () => {
+      await setInstallmentStatus(
+        db,
+        installment.id,
+        installment.status === "paid" ? "pending" : "paid",
+      );
+    });
 
-    
+  //sorteio do valor restante
+  const draw = () => setPick(drawRemainderRecipient(people.map((p) => p.id)));
+  const recipientLabel = people.find((p) => p.id === recipient);
+
+  //interface
+  return (
+    <Screen edges={["bottom", "left", "right"]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <StepHeader step="Resultado" />
+        <View
+          style={[styles.status, closed ? styles.statusOk : styles.statusWarn]}
+        >
+          <Text style={closed ? styles.statusOkText : styles.statusWarnText}>
+            {closed
+              ? "✓ Conta fechada"
+              : outdated
+                ? "A divisão mudou desde o fechamento"
+                : "Conta aberta"}
+          </Text>
+          <Text style={text.caption}>
+            {closed
+              ? pending.length === 0
+                ? "✓ Tudo pago"
+                : `Pendentes: ${pending.length} - ${formatCents(
+                    pending.reduce((sum, i) => sum + i.amountCents, 0),
+                  )}`
+              : outdated
+                ? "Atualize as cobranças para refletir os valores abaixo. Quem já pagou não paga novamente."
+                : "Confira os valores, escolha quem pagou e feche a conta."}
+          </Text>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
 //estilo
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
