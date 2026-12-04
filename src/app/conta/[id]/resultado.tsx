@@ -270,7 +270,104 @@ export default function ResultadoStep() {
             {personLabel(recipientLabel)}.
           </Text>
         )}
+
+        <View style={styles.card}>
+          <Text style={text.heading}>Quem pagou a conta?</Text>
+          <View style={styles.chips}>
+            {people.map((person) => {
+              const on = person.id === account.payerId;
+              return (
+                <Pressable
+                  key={person.id}
+                  onPress={() => changePayer(person)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`Pagador ${personLabel(person)}`}
+                  style={[styles.chip, on && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                    {on ? "✓ " : ""}
+                    {personLabel(person)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {needsPayer && (
+            <Text style={styles.warnLine}>
+              Escolha quem pagou para poder fechar a conta.
+            </Text>
+          )}
+        </View>
+
+        <Text style={text.heading}>Quanto cada um paga</Text>
+        {people.map((person) => {
+          const installment = closed ? installmentOf(person) : undefined;
+          const isPayer = person.id === account.payerId;
+          return (
+            <View key={person.id} style={styles.personCard}>
+              <View style={styles.personTop}>
+                <View style={styles.personName}>
+                  <Text style={text.body} numberOfLines={1}>
+                    {personLabel(person)}
+                  </Text>
+                  {parts.has(person.id) && (
+                    <Text style={text.caption}>{parts.get(person.id)}</Text>
+                  )}
+                  {person.id === recipient && remainder > 0 && (
+                    <Text style={text.caption}>
+                      inclui {formatCents(remainder)} da diferença
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.amount}>
+                  {formatCents(amounts.get(person.id) ?? 0)}
+                </Text>
+              </View>
+              {isPayer ? (
+                <Text style={styles.payerTag}>Pagou a conta</Text>
+              ) : (
+                installment && (
+                  <Pressable
+                    onPress={() => toggledPaid(installment)}
+                    disabled={busy}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${personLabel(person)}: marcar como ${installment.status === "paid" ? "pendente" : "pago"}`}
+                    style={[
+                      styles.statusChip,
+                      installment.status === "paid"
+                        ? styles.paidChip
+                        : styles.pendingChip,
+                    ]}
+                  >
+                    <Text
+                      style={
+                        installment.status === "paid"
+                          ? styles.paidText
+                          : styles.pendingText
+                      }
+                    >
+                      {installment.status === "paid" ? "✓ Pago" : "Pendente"}
+                    </Text>
+                  </Pressable>
+                )
+              )}
+            </View>
+          );
+        })}
+
+        {!closed && (
+          <Button
+            title={outdated ? "Atualizar cobranças" : "Fechar conta"}
+            onPress={close}
+            disabled={needsPayer || needsRecipient || busy}
+          />
+        )}
       </ScrollView>
+      <StepFooter
+        nextLabel="Voltar à lista"
+        onNext={() => router.navigate("/")}
+      />
     </Screen>
   );
 }
