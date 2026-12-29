@@ -35,7 +35,15 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Conta Aí lê fotos de notas fiscais da sua galeria.",
+          "cameraPermission": "O Conta Aí usa a câmera para fotografar a nota fiscal.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
