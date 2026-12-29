@@ -1,4 +1,3 @@
-//tela inicial
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -10,11 +9,11 @@ import {
   View,
 } from "react-native";
 import {
-  AccountSummary,
   createAccount,
   deleteAccount,
   listAccountSummaries,
   listInstallments,
+  type AccountSummary,
 } from "../db";
 import { useDb } from "../db/DatabaseProvider";
 import { formatDateBR } from "../lib/date";
@@ -23,23 +22,20 @@ import { Button } from "../ui/Button";
 import { Screen } from "../ui/Screen";
 import { colors, radius, spacing, text } from "../ui/theme";
 
-//nome de cada conta
 function accountTitle(summary: AccountSummary): string {
   return summary.account.restaurant?.trim() || "Conta sem nome";
 }
 
-//home
 export default function Home() {
   const db = useDb();
   const router = useRouter();
   const [accounts, setAccounts] = useState<AccountSummary[] | null>(null);
 
-  //carregamento
   const load = useCallback(async () => {
     setAccounts(await listAccountSummaries(db));
   }, [db]);
 
-  //atualização de tela
+  // Recarrega sempre que a tela volta ao foco (ex.: depois de editar uma conta).
   useFocusEffect(
     useCallback(() => {
       load().catch((error) =>
@@ -48,32 +44,30 @@ export default function Home() {
     }, [load]),
   );
 
-  //abrir uma conta
+  //conta já fechada (com cobranças) abre direto no resultado; as demais, no primeiro passo
   const openAccount = async (summary: AccountSummary) => {
     let step = "itens";
     try {
       const installments = await listInstallments(db, summary.account.id);
       if (installments.length > 0) step = "resultado";
     } catch (error) {
-      console.error("Falha ao verificar o fechamentoda conta: ", error);
+      console.error("Falha ao verificar o fechamento da conta:", error);
     }
-    router.push(`./conta/${summary.account.id}/itens`);
+    router.push(`./conta/${summary.account.id}/${step}`);
   };
 
-  //criar uma conta
   const newAccount = async () => {
     try {
       const account = await createAccount(db);
-      router.push(`./conta/${account.id}/itens`);
+      router.push(`/conta/${account.id}/itens`);
     } catch (error) {
       Alert.alert(
-        "Não foi opssível criar a conta",
+        "Não foi possível criar a conta",
         error instanceof Error ? error.message : String(error),
       );
     }
   };
 
-  //apagar uma conta
   const confirmDelete = (summary: AccountSummary) => {
     Alert.alert("Excluir conta?", `"${accountTitle(summary)}" será removida.`, [
       { text: "Cancelar", style: "cancel" },
@@ -95,16 +89,13 @@ export default function Home() {
     ]);
   };
 
-  //visual da tela
   return (
     <Screen>
-      {/* cabeçalho */}
       <View style={styles.header}>
         <Text style={text.title}>Conta Aí</Text>
-        <Text style={text.caption}>Suas contas de restaurantes</Text>
+        <Text style={text.caption}>Suas contas de restaurante</Text>
       </View>
 
-      {/* lista de contas */}
       <FlatList
         data={accounts ?? []}
         keyExtractor={(summary) => summary.account.id}
@@ -119,11 +110,9 @@ export default function Home() {
             </View>
           )
         }
-        // renderização da conta
         renderItem={({ item: summary }) => {
           const people = summary.peopleCount;
           return (
-            // card da conta
             <Pressable
               onPress={() => openAccount(summary)}
               onLongPress={() => confirmDelete(summary)}
@@ -134,7 +123,6 @@ export default function Home() {
                 pressed && styles.cardPressed,
               ]}
             >
-              {/* informações da conta */}
               <View style={styles.cardTop}>
                 <Text
                   style={[text.heading, styles.cardTitle]}
@@ -147,14 +135,14 @@ export default function Home() {
                 </Text>
               </View>
               <Text style={text.body}>
-                {people} {people === 1 ? "pessoa" : "pessoas"} -{" "}
+                {people} {people === 1 ? "pessoa" : "pessoas"} ·{" "}
                 {formatCents(summary.itemsSubtotalCents)}
               </Text>
               {summary.pendingCount > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>
                     {summary.pendingCount}{" "}
-                    {summary.pendingCount === 1 ? "pendente" : "pendentes"} -{" "}
+                    {summary.pendingCount === 1 ? "pendente" : "pendentes"} ·{" "}
                     {formatCents(summary.pendingCents)}
                   </Text>
                 </View>
@@ -163,9 +151,14 @@ export default function Home() {
           );
         }}
       />
-      {/* botão para nova conta */}
+
       <View style={styles.footer}>
         <Button title="Nova conta" onPress={newAccount} />
+        <Button
+          title="Testar leitura da nota (beta)"
+          variant="secondary"
+          onPress={() => router.push("./ocr-teste")}
+        />
         {accounts !== null && accounts.length > 0 && (
           <Text style={[text.caption, styles.hint]}>
             Segure uma conta para excluir.
@@ -176,13 +169,8 @@ export default function Home() {
   );
 }
 
-//estilo
 const styles = StyleSheet.create({
-  header: {
-    padding: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: spacing.xs,
-  },
+  header: { padding: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs },
   list: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
@@ -195,28 +183,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: spacing.xl,
   },
-  emptyText: {
-    marginTop: spacing.sm,
-    textAlign: "center",
-  },
+  emptyText: { marginTop: spacing.sm, textAlign: "center" },
   card: {
     padding: spacing.md,
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
   },
-  cardPressed: {
-    opacity: 0.85,
-  },
+  cardPressed: { opacity: 0.85 },
   cardTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
     gap: spacing.sm,
   },
-  cardTitle: {
-    flexShrink: 1,
-  },
+  cardTitle: { flexShrink: 1 },
   badge: {
     alignSelf: "flex-start",
     paddingHorizontal: spacing.sm,
@@ -224,16 +205,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.warningSoft,
   },
-  badgeText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.warning,
-  },
-  footer: {
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  hint: {
-    textAlign: "center",
-  },
+  badgeText: { fontSize: 13, fontWeight: "600", color: colors.warning },
+  footer: { padding: spacing.lg, gap: spacing.sm },
+  hint: { textAlign: "center" },
 });
